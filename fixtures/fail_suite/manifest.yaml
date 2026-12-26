@@ -1,0 +1,37 @@
+configuration:
+  name: "fail_suite_fixture"
+  version: "0.1.0"
+  description: "Tier 2 E2E fixture for failing solix-test assertions"
+  license: "Apache-2.0"
+
+profiles:
+  release:
+    kind: executable
+    entrypoint: "fail_suite_fixture.Main::main"
+    sources:
+      - src
+    platforms:
+      - host
+    dependencies:
+      solix:
+        version: "4.0.1"
+        profile: release
+        github: "Jehudme/solix-standart"
+
+  test:
+    optimization_level: 0
+    strip_dead_code: false
+    sources:
+      - src
+      - tests
+    platforms:
+      - host
+    dependencies:
+      solix:
+        version: "4.0.1"
+        profile: release
+        github: "Jehudme/solix-standart"
+      solix_test:
+        version: "0.1.0"
+        profile: release
+        path: "../.."

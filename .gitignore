@@ -1,5 +1,6 @@
 build/
 __pycache__/
+fixtures/*/solix.lock
 *.slxb
 *.slxarc
 *.slxp

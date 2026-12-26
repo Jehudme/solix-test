@@ -1,0 +1,55 @@
+package pass_suite_fixture.tests;
+
+import solix.io.Console;
+import solix_test.*;
+
+@TestSuite("Arithmetic")
+public class MathTests {
+    @BeforeAll
+    public static void setup_all() {
+        Console::println("HOOK:before_all");
+    }
+
+    @AfterAll
+    public static void teardown_all() {
+        Console::println("HOOK:after_all");
+    }
+
+    @BeforeEach
+    public static void setup_each() {
+        Console::println("HOOK:before_each");
+    }
+
+    @AfterEach
+    public static void teardown_each() {
+        Console::println("HOOK:after_each");
+    }
+
+    @Test
+    @Order(1)
+    @Tag("fast")
+    @DisplayName("adds two integers")
+    public static void test_add() {
+        Assert::eq(2 + 2, 4);
+    }
+
+    @Test
+    @Order(2)
+    @ExpectThrows<NullPointerException>
+    public static void test_expected_npe() {
+        throw new NullPointerException("expected boom");
+    }
+
+    @Test
+    @Order(3)
+    public static void test_array_eq() {
+        Assert::array_eq([10, 20, 30], [10, 20, 30]);
+    }
+
+    @Test
+    @Order(4)
+    @Disabled("pending feature")
+    public static void test_skipped() {
+        Assert::fail("must not run");
+    }
+}

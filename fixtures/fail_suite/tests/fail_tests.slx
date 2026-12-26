@@ -1,0 +1,19 @@
+package fail_suite_fixture.tests;
+
+import solix_test.*;
+
+@TestSuite("Failures")
+public class FailTests {
+    @Test
+    @Order(1)
+    public static void test_bad_eq() {
+        Assert::eq(4, 5);
+    }
+
+    @Test
+    @Order(2)
+    @ExpectThrows<ArithmeticException>
+    public static void test_missing_throw() {
+        Assert::is_true(true);
+    }
+}

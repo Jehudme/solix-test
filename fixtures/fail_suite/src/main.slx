@@ -1,0 +1,7 @@
+package fail_suite_fixture;
+
+public class Main {
+    public static int32 main() {
+        return 0;
+    }
+}
