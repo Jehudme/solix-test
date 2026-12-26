@@ -1,6 +1,7 @@
 package solix_test;
 
 import solix.collections.List;
+import solix.core.StringBuilder;
 
 public class TestFilters {
     public static bool contains_substring(string haystack, string needle) {
@@ -45,13 +46,13 @@ public class TestFilters {
         if (last_colon < 0 || last_colon + 1 >= qualified_name.length) {
             return qualified_name;
         }
-        string out_text = "";
+        StringBuilder builder = new StringBuilder();
         int32 pos = last_colon + 1;
         while (pos < qualified_name.length) {
-            out_text = out_text + qualified_name[pos];
+            builder.append_char(qualified_name[pos]);
             pos = pos + 1;
         }
-        return out_text;
+        return builder.to_string().data;
     }
 
     public static bool has_tag(List<string> tags, string target_tag) {

@@ -1,13 +1,156 @@
 package solix_test.tests;
 
-import solix_test.SolixTestApi;
+import solix.io.Console;
+import solix_test.Assert;
+import solix_test.JUnitXmlReporter;
+import solix_test.JsonReporter;
+import solix_test.TestCaseResult;
+import solix_test.TestCliParser;
+import solix_test.TestFilters;
+import solix_test.TestMethodDescriptor;
+import solix_test.TestOptions;
+import solix_test.TestRunSummary;
+import solix_test.TestStatus;
 
+// Tier 1 standalone bootstrap harness: does NOT rely on @Test discovery or SolixTestRunner.
 public class TestRunner {
-    public static int32 test() {
-        int32 sum_result = SolixTestApi::add_numbers(10, 32);
-        if (sum_result != 42) {
+    private static bool expect_assertion_error(void(*)() action, string label) {
+        try {
+            action();
+        } catch (AssertionError err) {
+            return true;
+        }
+        Console::println("BOOTSTRAP FAIL (expected AssertionError): " + label);
+        return false;
+    }
+
+    private static int32 test_assert_helpers() {
+        try {
+            Assert::is_true(true);
+            Assert::is_false(false);
+            Assert::is_null(null);
+            Assert::is_not_null(new AssertionError("ok"));
+            Assert::eq(42, 42);
+            Assert::eq(100L, 100L);
+            Assert::eq(true, true);
+            Assert::eq('z', 'z');
+            Assert::eq("solix", "solix");
+            Assert::neq(1, 2);
+            Assert::neq(1L, 2L);
+            Assert::neq("left", "right");
+            Assert::approx_eq(3.14159, 3.14160, 0.001);
+            Assert::array_eq([1, 2, 3], [1, 2, 3]);
+            Assert::array_eq(["alpha", "beta"], ["alpha", "beta"]);
+        } catch (Exception err) {
+            Console::println("BOOTSTRAP FAIL (positive assert): " + err.get_message());
             return 1;
         }
+
+        if (!TestRunner::expect_assertion_error(() => { Assert::eq(1, 2); }, "eq(1, 2)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::neq("same", "same"); }, "neq(same, same)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::is_true(false); }, "is_true(false)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::is_false(true); }, "is_false(true)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::is_null(new AssertionError("x")); }, "is_null(non-null)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::is_not_null(null); }, "is_not_null(null)")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::approx_eq(1.0, 2.0, 0.1); }, "approx_eq")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::array_eq([1, 2], [1, 3]); }, "array_eq int32")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::array_eq(["a"], ["a", "b"]); }, "array_eq string len")) { return 1; }
+        if (!TestRunner::expect_assertion_error(() => { Assert::fail("boom"); }, "fail")) { return 1; }
+        return 0;
+    }
+
+    private static int32 test_filters_and_sorting() {
+        if (!TestFilters::contains_substring("hello_world", "lo_wo")) { Console::println("f1"); return 2; }
+        if (TestFilters::contains_substring("hello", "xyz")) { Console::println("f2"); return 2; }
+        if (TestFilters::leaf_symbol("pkg::Suite::test_add") != "test_add") { Console::println("f3:" + TestFilters::leaf_symbol("pkg::Suite::test_add")); return 2; }
+        if (TestFilters::compare_strings("alpha", "beta") >= 0) { Console::println("f4"); return 2; }
+        if (TestFilters::compare_strings("beta", "alpha") <= 0) { Console::println("f5"); return 2; }
+        if (TestFilters::compare_strings("same", "same") != 0) { Console::println("f6"); return 2; }
+        if (!TestFilters::matches_exception_type("solix::core::NullPointerException", "NullPointerException")) { Console::println("f7"); return 2; }
+
+        TestMethodDescriptor desc = new TestMethodDescriptor();
+        desc.suite_name = "MathSuite";
+        desc.full_name = "demo::MathSuite::test_add";
+        desc.short_name = "test_add";
+        desc.display_name = "adds integers";
+        desc.tags.add("fast");
+
+        TestOptions opts = new TestOptions();
+        opts.filter_text = "adds";
+        opts.suite_filter = "Math";
+        opts.include_tags.add("fast");
+        if (!TestFilters::matches_options(desc, opts)) { Console::println("f8"); return 2; }
+
+        opts.exclude_tags.add("fast");
+        if (TestFilters::matches_options(desc, opts)) { Console::println("f9"); return 2; }
+        return 0;
+    }
+
+    private static int32 test_cli_parser() {
+        TestOptions parsed = TestCliParser::parse([
+            "--filter", "add",
+            "--suite", "Math",
+            "--tag", "fast",
+            "--tag", "unit",
+            "--exclude-tag", "slow",
+            "--fail-fast",
+            "--list",
+            "--format", "junit",
+            "--report", "out.xml",
+            "--no-color"
+        ]);
+        if (!parsed.valid) {
+            Console::println("BOOTSTRAP FAIL (cli valid): " + parsed.error_message);
+            return 3;
+        }
+        if (parsed.filter_text != "add") { Console::println("c1:" + parsed.filter_text); return 3; }
+        if (parsed.suite_filter != "Math") { Console::println("c2:" + parsed.suite_filter); return 3; }
+        if (parsed.include_tags.size() != 2) { Console::println("c3:" + parsed.include_tags.size()); return 3; }
+        if (parsed.exclude_tags.size() != 1) { Console::println("c4:" + parsed.exclude_tags.size()); return 3; }
+        if (!parsed.fail_fast || !parsed.list_only || !parsed.no_color) { Console::println("c5"); return 3; }
+        if (parsed.format != "junit" || parsed.report_path != "out.xml") { Console::println("c6:" + parsed.format + "," + parsed.report_path); return 3; }
+
+        TestOptions help_opts = TestCliParser::parse(["--help"]);
+        if (!help_opts.show_help || help_opts.help_or_version_text.length == 0) { Console::println("c7"); return 3; }
+
+        TestOptions ver_opts = TestCliParser::parse(["--version"]);
+        if (!ver_opts.show_version || ver_opts.help_or_version_text.length == 0) { Console::println("c8"); return 3; }
+
+        TestOptions bad_opts = TestCliParser::parse(["--unknown-flag"]);
+        if (bad_opts.valid) { Console::println("c9"); return 3; }
+        return 0;
+    }
+
+    private static int32 test_reporters() {
+        TestRunSummary summary = new TestRunSummary();
+        summary.total_duration_ms = 12L;
+        summary.record(new TestCaseResult("Math", "test_ok", "test_ok", TestStatus::Passed, 5L, ""));
+        summary.record(new TestCaseResult("Math", "test_bad", "test_bad", TestStatus::Failed, 7L, "expected 2, got 1"));
+        summary.record(new TestCaseResult("Math", "test_skip", "test_skip", TestStatus::Skipped, 0L, "wip"));
+
+        if (summary.passed != 1 || summary.failed != 1 || summary.skipped != 1 || summary.total() != 3) {
+            return 4;
+        }
+        string json_out = JsonReporter::render(summary);
+        if (!TestFilters::contains_substring(json_out, "\"failed\": 1")) { return 4; }
+        if (!TestFilters::contains_substring(json_out, "expected 2, got 1")) { return 4; }
+
+        string xml_out = JUnitXmlReporter::render(summary);
+        if (!TestFilters::contains_substring(xml_out, "<testsuite name=\"solix-test\" tests=\"3\" failures=\"1\" skipped=\"1\">")) { return 4; }
+        if (!TestFilters::contains_substring(xml_out, "<failure message=\"expected 2, got 1\" />")) { return 4; }
+        return 0;
+    }
+
+    public static int32 test() {
+        int32 rc = TestRunner::test_assert_helpers();
+        if (rc != 0) { return rc; }
+        rc = TestRunner::test_filters_and_sorting();
+        if (rc != 0) { return rc; }
+        rc = TestRunner::test_cli_parser();
+        if (rc != 0) { return rc; }
+        rc = TestRunner::test_reporters();
+        if (rc != 0) { return rc; }
+        Console::println("Tier 1 bootstrap harness PASSED (assert, filters, cli, reporters).");
         return 0;
     }
 }
