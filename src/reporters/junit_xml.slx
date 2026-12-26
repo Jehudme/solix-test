@@ -1,0 +1,52 @@
+package solix_test;
+
+public class JUnitXmlReporter {
+    private static string escape(string text) {
+        if (text == null) {
+            return "";
+        }
+        string out_text = "";
+        int32 idx = 0;
+        while (idx < text.length) {
+            char ch = text[idx];
+            if (ch == '&') {
+                out_text = out_text + "&amp;";
+            } else if (ch == '<') {
+                out_text = out_text + "&lt;";
+            } else if (ch == '>') {
+                out_text = out_text + "&gt;";
+            } else if (ch == '"') {
+                out_text = out_text + "&quot;";
+            } else if (ch == '\'') {
+                out_text = out_text + "&apos;";
+            } else {
+                out_text = out_text + ch;
+            }
+            idx = idx + 1;
+        }
+        return out_text;
+    }
+
+    public static string render(TestRunSummary summary) {
+        string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        xml = xml + "<testsuite name=\"solix-test\" tests=\"" + summary.total()
+            + "\" failures=\"" + summary.failed
+            + "\" skipped=\"" + summary.skipped + "\">\n";
+        int32 idx = 0;
+        while (idx < summary.results.size()) {
+            TestCaseResult item = summary.results.get(idx);
+            xml = xml + "  <testcase classname=\"" + JUnitXmlReporter::escape(item.suite_name)
+                + "\" name=\"" + JUnitXmlReporter::escape(item.display_name) + "\"";
+            if (item.status == TestStatus::Passed) {
+                xml = xml + " />\n";
+            } else if (item.status == TestStatus::Skipped) {
+                xml = xml + "><skipped message=\"" + JUnitXmlReporter::escape(item.failure_message) + "\" /></testcase>\n";
+            } else {
+                xml = xml + "><failure message=\"" + JUnitXmlReporter::escape(item.failure_message) + "\" /></testcase>\n";
+            }
+            idx = idx + 1;
+        }
+        xml = xml + "</testsuite>\n";
+        return xml;
+    }
+}

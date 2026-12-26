@@ -1,0 +1,45 @@
+package solix_test;
+
+import solix.io.Console;
+
+public class ConsoleReporter {
+    public static void print_suite_header(string suite_name) {
+        Console::println("Suite: " + suite_name);
+    }
+
+    public static void print_case_result(TestCaseResult result, bool no_color) {
+        string status_label = "PASS";
+        if (result.status == TestStatus::Failed) {
+            status_label = "FAIL";
+        } else if (result.status == TestStatus::Skipped) {
+            status_label = "SKIP";
+        }
+
+        string line = "  [" + status_label + "] " + result.display_name + " (" + result.duration_ms + " ms)";
+        if (!no_color) {
+            if (result.status == TestStatus::Passed) {
+                line = "  \x1b[32m[PASS]\x1b[0m " + result.display_name + " (" + result.duration_ms + " ms)";
+            } else if (result.status == TestStatus::Failed) {
+                line = "  \x1b[31m[FAIL]\x1b[0m " + result.display_name + " (" + result.duration_ms + " ms)";
+            } else {
+                line = "  \x1b[33m[SKIP]\x1b[0m " + result.display_name;
+            }
+        }
+        Console::println(line);
+        if (result.failure_message.length > 0) {
+            Console::println("         " + result.failure_message);
+        }
+    }
+
+    public static void print_summary(TestRunSummary summary) {
+        Console::println("");
+        Console::println(
+            "Summary: "
+            + summary.passed + " passed, "
+            + summary.failed + " failed, "
+            + summary.skipped + " skipped "
+            + "(" + summary.total() + " total, "
+            + summary.total_duration_ms + " ms)"
+        );
+    }
+}

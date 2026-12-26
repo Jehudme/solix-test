@@ -1,0 +1,191 @@
+package solix_test;
+
+import solix.collections.List;
+
+native bool __solix_reflect_has_class_attr(int64 class_id, string attr_name);
+native int64[] __solix_reflect_find_methods_with_attr(string attr_name);
+native int64 __solix_reflect_get_attr_count(int64 target_kind, int64 target_id, string attr_name);
+native string __solix_reflect_get_attr_field_string(int64 target_kind, int64 target_id, string attr_name, string field_name);
+native string __solix_reflect_get_attr_field_string_at(int64 target_kind, int64 target_id, string attr_name, string field_name, int64 index);
+native int64 __solix_reflect_get_attr_field_int(int64 target_kind, int64 target_id, string attr_name, string field_name);
+native string[] __solix_reflect_get_attr_type_args(int64 target_kind, int64 target_id, string attr_name);
+native string __solix_reflect_get_method_name(int64 func_id);
+native string __solix_reflect_get_class_name(int64 class_id);
+native int64 __solix_reflect_get_method_owner_class(int64 func_id);
+
+public class TestDiscovery {
+    private static int64 TARGET_CLASS = 0L;
+    private static int64 TARGET_FUNCTION = 1L;
+
+    private static TestSuiteGroup find_or_create_group(List<TestSuiteGroup> groups, int64 owner_id) {
+        int32 idx = 0;
+        while (idx < groups.size()) {
+            TestSuiteGroup existing = groups.get(idx);
+            if (existing.class_id == owner_id) {
+                return existing;
+            }
+            idx = idx + 1;
+        }
+
+        string group_name = "default";
+        if (owner_id >= 0L) {
+            string raw_class_name = __solix_reflect_get_class_name(owner_id);
+            if (raw_class_name.length > 0) {
+                group_name = raw_class_name;
+            }
+        }
+        TestSuiteGroup group = new TestSuiteGroup(owner_id, group_name);
+        if (owner_id >= 0L) {
+            if (__solix_reflect_has_class_attr(owner_id, "TestSuite")) {
+                string custom_suite = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_CLASS, owner_id, "TestSuite", "name");
+                if (custom_suite.length > 0) {
+                    group.display_name = custom_suite;
+                }
+            }
+            if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_CLASS, owner_id, "DisplayName") > 0L) {
+                string shown = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_CLASS, owner_id, "DisplayName", "value");
+                if (shown.length > 0) {
+                    group.display_name = shown;
+                }
+            }
+            if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_CLASS, owner_id, "Disabled") > 0L) {
+                group.disabled = true;
+                group.disabled_reason = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_CLASS, owner_id, "Disabled", "reason");
+            }
+        }
+        groups.add(group);
+        return group;
+    }
+
+    private static void collect_hook_ids(List<TestSuiteGroup> groups, string attr_name, int32 hook_slot) {
+        int64[] ids = __solix_reflect_find_methods_with_attr(attr_name);
+        if (ids == null) {
+            return;
+        }
+        int32 idx = 0;
+        while (idx < ids.length) {
+            int64 hook_id = ids[idx];
+            int64 owner_id = __solix_reflect_get_method_owner_class(hook_id);
+            TestSuiteGroup group = TestDiscovery::find_or_create_group(groups, owner_id);
+            if (hook_slot == 0) {
+                group.before_all_ids.add(hook_id);
+            } else if (hook_slot == 1) {
+                group.after_all_ids.add(hook_id);
+            } else if (hook_slot == 2) {
+                group.before_each_ids.add(hook_id);
+            } else if (hook_slot == 3) {
+                group.after_each_ids.add(hook_id);
+            }
+            idx = idx + 1;
+        }
+    }
+
+    private static void append_tags(List<string> dest, int64 target_kind, int64 target_id) {
+        int64 count = __solix_reflect_get_attr_count(target_kind, target_id, "Tag");
+        int64 idx = 0L;
+        while (idx < count) {
+            string tag_name = __solix_reflect_get_attr_field_string_at(target_kind, target_id, "Tag", "name", idx);
+            if (tag_name.length > 0 && !TestFilters::has_tag(dest, tag_name)) {
+                dest.add(tag_name);
+            }
+            idx = idx + 1L;
+        }
+    }
+
+    private static void sort_suite_tests(List<TestMethodDescriptor> tests) {
+        int32 outer_idx = 0;
+        while (outer_idx < tests.size()) {
+            int32 inner_idx = outer_idx + 1;
+            while (inner_idx < tests.size()) {
+                TestMethodDescriptor left = tests.get(outer_idx);
+                TestMethodDescriptor right = tests.get(inner_idx);
+                bool should_swap = right.order_value < left.order_value;
+                if (right.order_value == left.order_value && TestFilters::compare_strings(right.short_name, left.short_name) < 0) {
+                    should_swap = true;
+                }
+                if (should_swap) {
+                    tests.set(outer_idx, right);
+                    tests.set(inner_idx, left);
+                }
+                inner_idx = inner_idx + 1;
+            }
+            outer_idx = outer_idx + 1;
+        }
+    }
+
+    public static List<TestSuiteGroup> discover(TestOptions options) {
+        List<TestSuiteGroup> all_groups = new List<TestSuiteGroup>();
+        int64[] test_ids = __solix_reflect_find_methods_with_attr("Test");
+        if (test_ids != null) {
+            int32 idx = 0;
+            while (idx < test_ids.length) {
+                int64 func_id = test_ids[idx];
+                int64 owner_id = __solix_reflect_get_method_owner_class(func_id);
+                TestSuiteGroup group = TestDiscovery::find_or_create_group(all_groups, owner_id);
+
+                TestMethodDescriptor desc = new TestMethodDescriptor();
+                desc.func_id = func_id;
+                desc.owner_class_id = owner_id;
+                desc.full_name = __solix_reflect_get_method_name(func_id);
+                desc.short_name = TestFilters::leaf_symbol(desc.full_name);
+                desc.suite_name = group.display_name;
+                desc.display_name = desc.short_name;
+
+                string custom_name = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_FUNCTION, func_id, "Test", "name");
+                if (custom_name.length > 0) {
+                    desc.display_name = custom_name;
+                }
+                if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_FUNCTION, func_id, "DisplayName") > 0L) {
+                    string display_override = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_FUNCTION, func_id, "DisplayName", "value");
+                    if (display_override.length > 0) {
+                        desc.display_name = display_override;
+                    }
+                }
+                if (group.disabled) {
+                    desc.disabled = true;
+                    desc.disabled_reason = group.disabled_reason;
+                }
+                if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_FUNCTION, func_id, "Disabled") > 0L) {
+                    desc.disabled = true;
+                    desc.disabled_reason = __solix_reflect_get_attr_field_string(TestDiscovery::TARGET_FUNCTION, func_id, "Disabled", "reason");
+                }
+                if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_FUNCTION, func_id, "Order") > 0L) {
+                    desc.order_value = (int32)__solix_reflect_get_attr_field_int(TestDiscovery::TARGET_FUNCTION, func_id, "Order", "value");
+                }
+                if (__solix_reflect_get_attr_count(TestDiscovery::TARGET_FUNCTION, func_id, "ExpectThrows") > 0L) {
+                    string[] type_args = __solix_reflect_get_attr_type_args(TestDiscovery::TARGET_FUNCTION, func_id, "ExpectThrows");
+                    if (type_args != null && type_args.length > 0) {
+                        desc.expects_throw = true;
+                        desc.expected_exception = type_args[0];
+                    }
+                }
+                if (owner_id >= 0L) {
+                    TestDiscovery::append_tags(desc.tags, TestDiscovery::TARGET_CLASS, owner_id);
+                }
+                TestDiscovery::append_tags(desc.tags, TestDiscovery::TARGET_FUNCTION, func_id);
+
+                if (TestFilters::matches_options(desc, options)) {
+                    group.tests.add(desc);
+                }
+                idx = idx + 1;
+            }
+        }
+
+        TestDiscovery::collect_hook_ids(all_groups, "BeforeAll", 0);
+        TestDiscovery::collect_hook_ids(all_groups, "AfterAll", 1);
+        TestDiscovery::collect_hook_ids(all_groups, "BeforeEach", 2);
+        TestDiscovery::collect_hook_ids(all_groups, "AfterEach", 3);
+
+        List<TestSuiteGroup> active_groups = new List<TestSuiteGroup>();
+        int32 group_idx = 0;
+        while (group_idx < all_groups.size()) {
+            TestSuiteGroup group = all_groups.get(group_idx);
+            if (group.tests.size() > 0) {
+                TestDiscovery::sort_suite_tests(group.tests);
+                active_groups.add(group);
+            }
+            group_idx = group_idx + 1;
+        }
+        return active_groups;
+    }
+}

@@ -1,0 +1,87 @@
+package solix_test;
+
+import solix.collections.List;
+import solix_cli.Arg;
+import solix_cli.CliResult;
+import solix_cli.Command;
+import solix_cli.CommandContext;
+
+public class TestCliParser {
+    public static TestOptions parse(string[] args) {
+        List<string> tokens = new List<string>();
+        if (args != null) {
+            int32 idx = 0;
+            while (idx < args.length) {
+                tokens.add(args[idx]);
+                idx = idx + 1;
+            }
+        }
+        return TestCliParser::parse_list(tokens);
+    }
+
+    public static TestOptions parse_list(List<string> tokens) {
+        TestOptions options = new TestOptions();
+
+        Command root_cmd = new Command("solix-test")
+            .about("JUnit 5-inspired test runner for Solix")
+            .version(SolixTestInfo::VERSION)
+            .arg(Arg::string_arg("filter").short_name('f').long_name("filter").flag_only().help("Run tests matching substring"))
+            .arg(Arg::string_arg("suite").short_name('s').long_name("suite").flag_only().help("Run tests in matching suite/class"))
+            .arg(Arg::list_arg("tag").short_name('t').long_name("tag").flag_only().help("Include only tests with tag (repeatable)"))
+            .arg(Arg::list_arg("exclude-tag").long_name("exclude-tag").flag_only().help("Exclude tests with tag (repeatable)"))
+            .arg(Arg::flag("fail-fast").long_name("fail-fast").help("Stop after the first failing test"))
+            .arg(Arg::flag("list").short_name('l').long_name("list").help("List discovered tests without running them"))
+            .arg(Arg::string_arg("format").long_name("format").flag_only().default_value("console").choices(["console", "json", "junit"]).help("Report format: console, json, or junit"))
+            .arg(Arg::string_arg("report").short_name('o').long_name("report").flag_only().help("Write JSON or JUnit XML report to file"))
+            .arg(Arg::flag("no-color").long_name("no-color").help("Disable ANSI color codes"));
+
+        CliResult result = root_cmd.parse_and_execute(tokens, 0, "solix-test", "", SolixTestInfo::VERSION);
+        if (result.help_shown) {
+            options.show_help = true;
+            options.help_or_version_text = result.output;
+            return options;
+        }
+        if (result.version_shown) {
+            options.show_version = true;
+            options.help_or_version_text = result.output;
+            return options;
+        }
+        if (!result.ok) {
+            options.valid = false;
+            options.error_message = result.error;
+            return options;
+        }
+
+        CommandContext ctx = result.context;
+        if (ctx != null) {
+            if (ctx.has("filter")) {
+                options.filter_text = ctx.get_string("filter");
+            }
+            if (ctx.has("suite")) {
+                options.suite_filter = ctx.get_string("suite");
+            }
+            if (ctx.has("tag")) {
+                List<string> inc_list = ctx.get_list("tag");
+                if (inc_list != null) {
+                    options.include_tags = inc_list;
+                }
+            }
+            if (ctx.has("exclude-tag")) {
+                List<string> exc_list = ctx.get_list("exclude-tag");
+                if (exc_list != null) {
+                    options.exclude_tags = exc_list;
+                }
+            }
+            options.fail_fast = ctx.get_bool("fail-fast");
+            options.list_only = ctx.get_bool("list");
+            if (ctx.has("format")) {
+                options.format = ctx.get_string("format");
+            }
+            if (ctx.has("report")) {
+                options.report_path = ctx.get_string("report");
+            }
+            options.no_color = ctx.get_bool("no-color");
+        }
+        return options;
+    }
+}

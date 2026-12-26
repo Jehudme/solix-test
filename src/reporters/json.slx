@@ -1,0 +1,62 @@
+package solix_test;
+
+public class JsonReporter {
+    private static string escape(string text) {
+        if (text == null) {
+            return "";
+        }
+        string out_text = "";
+        int32 idx = 0;
+        while (idx < text.length) {
+            char ch = text[idx];
+            if (ch == '"') {
+                out_text = out_text + "\\\"";
+            } else if (ch == '\\') {
+                out_text = out_text + "\\\\";
+            } else if (ch == '\n') {
+                out_text = out_text + "\\n";
+            } else if (ch == '\r') {
+                out_text = out_text + "\\r";
+            } else if (ch == '\t') {
+                out_text = out_text + "\\t";
+            } else {
+                out_text = out_text + ch;
+            }
+            idx = idx + 1;
+        }
+        return out_text;
+    }
+
+    public static string render(TestRunSummary summary) {
+        string doc = "{\n";
+        doc = doc + "  \"passed\": " + summary.passed + ",\n";
+        doc = doc + "  \"failed\": " + summary.failed + ",\n";
+        doc = doc + "  \"skipped\": " + summary.skipped + ",\n";
+        doc = doc + "  \"total\": " + summary.total() + ",\n";
+        doc = doc + "  \"duration_ms\": " + summary.total_duration_ms + ",\n";
+        doc = doc + "  \"results\": [\n";
+        int32 idx = 0;
+        while (idx < summary.results.size()) {
+            TestCaseResult item = summary.results.get(idx);
+            string status_str = "passed";
+            if (item.status == TestStatus::Failed) {
+                status_str = "failed";
+            } else if (item.status == TestStatus::Skipped) {
+                status_str = "skipped";
+            }
+            doc = doc + "    {\"suite\": \"" + JsonReporter::escape(item.suite_name)
+                + "\", \"name\": \"" + JsonReporter::escape(item.test_name)
+                + "\", \"display_name\": \"" + JsonReporter::escape(item.display_name)
+                + "\", \"status\": \"" + status_str
+                + "\", \"duration_ms\": " + item.duration_ms
+                + ", \"message\": \"" + JsonReporter::escape(item.failure_message) + "\"}";
+            if (idx + 1 < summary.results.size()) {
+                doc = doc + ",";
+            }
+            doc = doc + "\n";
+            idx = idx + 1;
+        }
+        doc = doc + "  ]\n}\n";
+        return doc;
+    }
+}

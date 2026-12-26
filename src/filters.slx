@@ -75,6 +75,29 @@ public class TestFilters {
         return TestFilters::leaf_symbol(actual_name) == TestFilters::leaf_symbol(expected_name);
     }
 
+    public static int32 compare_strings(string left, string right) {
+        int32 min_len = left.length < right.length ? left.length : right.length;
+        int32 idx = 0;
+        while (idx < min_len) {
+            int32 left_code = (int32)left[idx];
+            int32 right_code = (int32)right[idx];
+            if (left_code < right_code) {
+                return -1;
+            }
+            if (left_code > right_code) {
+                return 1;
+            }
+            idx = idx + 1;
+        }
+        if (left.length < right.length) {
+            return -1;
+        }
+        if (left.length > right.length) {
+            return 1;
+        }
+        return 0;
+    }
+
     public static bool matches_options(TestMethodDescriptor descriptor, TestOptions options) {
         if (options.suite_filter.length > 0) {
             if (!TestFilters::contains_substring(descriptor.suite_name, options.suite_filter)) {
