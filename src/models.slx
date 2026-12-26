@@ -1,0 +1,159 @@
+package solix_test;
+
+import solix.collections.List;
+
+public enum TestStatus {
+    Passed = 0,
+    Failed = 1,
+    Skipped = 2
+}
+
+public class TestOptions {
+    public string filter_text;
+    public string suite_filter;
+    public List<string> include_tags;
+    public List<string> exclude_tags;
+    public bool fail_fast;
+    public bool list_only;
+    public string format;
+    public string report_path;
+    public bool no_color;
+    public bool show_help;
+    public bool show_version;
+    public string help_or_version_text;
+    public bool valid;
+    public string error_message;
+
+    public TestOptions() {
+        this.filter_text = "";
+        this.suite_filter = "";
+        this.include_tags = new List<string>();
+        this.exclude_tags = new List<string>();
+        this.fail_fast = false;
+        this.list_only = false;
+        this.format = "console";
+        this.report_path = "";
+        this.no_color = false;
+        this.show_help = false;
+        this.show_version = false;
+        this.help_or_version_text = "";
+        this.valid = true;
+        this.error_message = "";
+    }
+}
+
+public class TestMethodDescriptor {
+    public int64 func_id;
+    public int64 owner_class_id;
+    public string full_name;
+    public string short_name;
+    public string display_name;
+    public string suite_name;
+    public bool disabled;
+    public string disabled_reason;
+    public int32 order_value;
+    public bool expects_throw;
+    public string expected_exception;
+    public List<string> tags;
+
+    public TestMethodDescriptor() {
+        this.func_id = -1L;
+        this.owner_class_id = -1L;
+        this.full_name = "";
+        this.short_name = "";
+        this.display_name = "";
+        this.suite_name = "";
+        this.disabled = false;
+        this.disabled_reason = "";
+        this.order_value = 0;
+        this.expects_throw = false;
+        this.expected_exception = "";
+        this.tags = new List<string>();
+    }
+}
+
+public class TestSuiteGroup {
+    public int64 class_id;
+    public string suite_name;
+    public string display_name;
+    public bool disabled;
+    public string disabled_reason;
+    public List<int64> before_all_ids;
+    public List<int64> after_all_ids;
+    public List<int64> before_each_ids;
+    public List<int64> after_each_ids;
+    public List<TestMethodDescriptor> tests;
+
+    public TestSuiteGroup(int64 owner_id, string group_name) {
+        this.class_id = owner_id;
+        this.suite_name = group_name;
+        this.display_name = group_name;
+        this.disabled = false;
+        this.disabled_reason = "";
+        this.before_all_ids = new List<int64>();
+        this.after_all_ids = new List<int64>();
+        this.before_each_ids = new List<int64>();
+        this.after_each_ids = new List<int64>();
+        this.tests = new List<TestMethodDescriptor>();
+    }
+}
+
+public class TestCaseResult {
+    public string suite_name;
+    public string test_name;
+    public string display_name;
+    public TestStatus status;
+    public int64 duration_ms;
+    public string failure_message;
+
+    public TestCaseResult(
+        string parent_suite,
+        string method_name,
+        string shown_name,
+        TestStatus outcome,
+        int64 elapsed_ms,
+        string message
+    ) {
+        this.suite_name = parent_suite;
+        this.test_name = method_name;
+        this.display_name = shown_name;
+        this.status = outcome;
+        this.duration_ms = elapsed_ms;
+        this.failure_message = message;
+    }
+}
+
+public class TestRunSummary {
+    public List<TestCaseResult> results;
+    public int32 passed;
+    public int32 failed;
+    public int32 skipped;
+    public int64 total_duration_ms;
+
+    public TestRunSummary() {
+        this.results = new List<TestCaseResult>();
+        this.passed = 0;
+        this.failed = 0;
+        this.skipped = 0;
+        this.total_duration_ms = 0L;
+    }
+
+    public void record(TestCaseResult case_result) {
+        this.results.add(case_result);
+        switch (case_result.status) {
+            case TestStatus::Passed:
+                this.passed = this.passed + 1;
+                break;
+            case TestStatus::Failed:
+                this.failed = this.failed + 1;
+                break;
+            case TestStatus::Skipped:
+                this.skipped = this.skipped + 1;
+                break;
+        }
+    }
+
+    public int32 total() {
+        return this.passed + this.failed + this.skipped;
+    }
+}

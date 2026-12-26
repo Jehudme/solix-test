@@ -1,0 +1,73 @@
+package solix_test;
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class Test extends Attribute {
+    public string name = "";
+}
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::CLASS)
+public abstract class TestSuite extends Attribute {
+    public string name = "";
+}
+
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::CLASS)
+@Target(AttributeTarget::METHOD)
+public abstract class DisplayName extends Attribute {
+    public string value;
+}
+
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::CLASS)
+@Target(AttributeTarget::METHOD)
+public abstract class Disabled extends Attribute {
+    public string reason = "";
+}
+
+@Repeatable(min = 0, max = -1)
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::CLASS)
+@Target(AttributeTarget::METHOD)
+public abstract class Tag extends Attribute {
+    public string name;
+}
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class BeforeAll extends Attribute {
+}
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class AfterAll extends Attribute {
+}
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class BeforeEach extends Attribute {
+}
+
+@Keep
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class AfterEach extends Attribute {
+}
+
+@Requires<Test>
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class ExpectThrows<T : Exception> extends Attribute {
+}
+
+@Retention(RetentionPolicy::RUNTIME)
+@Target(AttributeTarget::METHOD)
+public abstract class Order extends Attribute {
+    public int32 value = 0;
+}

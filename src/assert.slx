@@ -1,0 +1,199 @@
+package solix_test;
+
+public class Assert {
+    public static void fail(string message) {
+        if (message == null || message == "") {
+            throw new AssertionError("Assertion failed.");
+        }
+        throw new AssertionError(message);
+    }
+
+    public static void is_true(bool condition) {
+        Assert::is_true(condition, "Expected condition to be true, but was false.");
+    }
+
+    public static void is_true(bool condition, string message) {
+        if (!condition) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void is_false(bool condition) {
+        Assert::is_false(condition, "Expected condition to be false, but was true.");
+    }
+
+    public static void is_false(bool condition, string message) {
+        if (condition) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void is_null(Exception target) {
+        Assert::is_null(target, "Expected value to be null.");
+    }
+
+    public static void is_null(Exception target, string message) {
+        if (target != null) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void is_not_null(Exception target) {
+        Assert::is_not_null(target, "Expected value not to be null.");
+    }
+
+    public static void is_not_null(Exception target, string message) {
+        if (target == null) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void eq(int32 actual, int32 expected) {
+        Assert::eq(actual, expected, "expected " + expected + ", got " + actual);
+    }
+
+    public static void eq(int32 actual, int32 expected, string message) {
+        if (actual != expected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void eq(int64 actual, int64 expected) {
+        Assert::eq(actual, expected, "expected " + expected + ", got " + actual);
+    }
+
+    public static void eq(int64 actual, int64 expected, string message) {
+        if (actual != expected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void eq(bool actual, bool expected) {
+        Assert::eq(actual, expected, "expected " + expected + ", got " + actual);
+    }
+
+    public static void eq(bool actual, bool expected, string message) {
+        if (actual != expected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void eq(char actual, char expected) {
+        Assert::eq(actual, expected, "expected '" + expected + "', got '" + actual + "'");
+    }
+
+    public static void eq(char actual, char expected, string message) {
+        if (actual != expected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void eq(string actual, string expected) {
+        Assert::eq(actual, expected, "expected \"" + expected + "\", got \"" + actual + "\"");
+    }
+
+    public static void eq(string actual, string expected, string message) {
+        if (actual != expected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void neq(int32 actual, int32 unexpected) {
+        Assert::neq(actual, unexpected, "expected value not equal to " + unexpected);
+    }
+
+    public static void neq(int32 actual, int32 unexpected, string message) {
+        if (actual == unexpected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void neq(int64 actual, int64 unexpected) {
+        Assert::neq(actual, unexpected, "expected value not equal to " + unexpected);
+    }
+
+    public static void neq(int64 actual, int64 unexpected, string message) {
+        if (actual == unexpected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void neq(string actual, string unexpected) {
+        Assert::neq(actual, unexpected, "expected string not equal to \"" + unexpected + "\"");
+    }
+
+    public static void neq(string actual, string unexpected, string message) {
+        if (actual == unexpected) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void approx_eq(float64 actual, float64 expected, float64 epsilon) {
+        Assert::approx_eq(
+            actual,
+            expected,
+            epsilon,
+            "expected " + expected + " (+/- " + epsilon + "), got " + actual
+        );
+    }
+
+    public static void approx_eq(float64 actual, float64 expected, float64 epsilon, string message) {
+        float64 delta = actual - expected;
+        if (delta < 0.0) {
+            delta = -delta;
+        }
+        if (delta > epsilon) {
+            Assert::fail(message);
+        }
+    }
+
+    public static void array_eq(int32[] actual, int32[] expected) {
+        Assert::array_eq(actual, expected, "int32[] arrays differ");
+    }
+
+    public static void array_eq(int32[] actual, int32[] expected, string message) {
+        if (actual == null || expected == null) {
+            if (actual != expected) {
+                Assert::fail(message + " (null mismatch)");
+            }
+            return;
+        }
+        if (actual.length != expected.length) {
+            Assert::fail(message + " (expected length " + expected.length + ", got " + actual.length + ")");
+        }
+        int32 idx = 0;
+        while (idx < actual.length) {
+            if (actual[idx] != expected[idx]) {
+                Assert::fail(
+                    message + " (at index " + idx + ": expected " + expected[idx] + ", got " + actual[idx] + ")"
+                );
+            }
+            idx = idx + 1;
+        }
+    }
+
+    public static void array_eq(string[] actual, string[] expected) {
+        Assert::array_eq(actual, expected, "string[] arrays differ");
+    }
+
+    public static void array_eq(string[] actual, string[] expected, string message) {
+        if (actual == null || expected == null) {
+            if (actual != expected) {
+                Assert::fail(message + " (null mismatch)");
+            }
+            return;
+        }
+        if (actual.length != expected.length) {
+            Assert::fail(message + " (expected length " + expected.length + ", got " + actual.length + ")");
+        }
+        int32 idx = 0;
+        while (idx < actual.length) {
+            if (actual[idx] != expected[idx]) {
+                Assert::fail(
+                    message + " (at index " + idx + ": expected \"" + expected[idx] + "\", got \"" + actual[idx] + "\")"
+                );
+            }
+            idx = idx + 1;
+        }
+    }
+}

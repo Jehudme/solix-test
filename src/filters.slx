@@ -1,0 +1,115 @@
+package solix_test;
+
+import solix.collections.List;
+
+public class TestFilters {
+    public static bool contains_substring(string haystack, string needle) {
+        if (needle == null || needle.length == 0) {
+            return true;
+        }
+        if (haystack == null || haystack.length < needle.length) {
+            return false;
+        }
+        int32 max_start = haystack.length - needle.length;
+        int32 start_idx = 0;
+        while (start_idx <= max_start) {
+            bool matched = true;
+            int32 offset = 0;
+            while (offset < needle.length) {
+                if (haystack[start_idx + offset] != needle[offset]) {
+                    matched = false;
+                    break;
+                }
+                offset = offset + 1;
+            }
+            if (matched) {
+                return true;
+            }
+            start_idx = start_idx + 1;
+        }
+        return false;
+    }
+
+    public static string leaf_symbol(string qualified_name) {
+        if (qualified_name == null || qualified_name.length == 0) {
+            return "";
+        }
+        int32 last_colon = -1;
+        int32 idx = 0;
+        while (idx < qualified_name.length) {
+            if (qualified_name[idx] == ':') {
+                last_colon = idx;
+            }
+            idx = idx + 1;
+        }
+        if (last_colon < 0 || last_colon + 1 >= qualified_name.length) {
+            return qualified_name;
+        }
+        string out_text = "";
+        int32 pos = last_colon + 1;
+        while (pos < qualified_name.length) {
+            out_text = out_text + qualified_name[pos];
+            pos = pos + 1;
+        }
+        return out_text;
+    }
+
+    public static bool has_tag(List<string> tags, string target_tag) {
+        if (tags == null) {
+            return false;
+        }
+        int32 idx = 0;
+        while (idx < tags.size()) {
+            if (tags.get(idx) == target_tag) {
+                return true;
+            }
+            idx = idx + 1;
+        }
+        return false;
+    }
+
+    public static bool matches_exception_type(string actual_name, string expected_name) {
+        if (actual_name == expected_name) {
+            return true;
+        }
+        return TestFilters::leaf_symbol(actual_name) == TestFilters::leaf_symbol(expected_name);
+    }
+
+    public static bool matches_options(TestMethodDescriptor descriptor, TestOptions options) {
+        if (options.suite_filter.length > 0) {
+            if (!TestFilters::contains_substring(descriptor.suite_name, options.suite_filter)) {
+                return false;
+            }
+        }
+        if (options.filter_text.length > 0) {
+            bool name_hit = TestFilters::contains_substring(descriptor.full_name, options.filter_text)
+                || TestFilters::contains_substring(descriptor.short_name, options.filter_text)
+                || TestFilters::contains_substring(descriptor.display_name, options.filter_text);
+            if (!name_hit) {
+                return false;
+            }
+        }
+        if (options.include_tags.size() > 0) {
+            bool any_included = false;
+            int32 inc_idx = 0;
+            while (inc_idx < options.include_tags.size()) {
+                if (TestFilters::has_tag(descriptor.tags, options.include_tags.get(inc_idx))) {
+                    any_included = true;
+                    break;
+                }
+                inc_idx = inc_idx + 1;
+            }
+            if (!any_included) {
+                return false;
+            }
+        }
+        int32 exc_idx = 0;
+        while (exc_idx < options.exclude_tags.size()) {
+            if (TestFilters::has_tag(descriptor.tags, options.exclude_tags.get(exc_idx))) {
+                return false;
+            }
+            exc_idx = exc_idx + 1;
+        }
+        return true;
+    }
+}
