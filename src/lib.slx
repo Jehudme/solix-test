@@ -1,0 +1,7 @@
+package solix_test;
+
+public class SolixTestApi {
+    public static int32 add_numbers(int32 value_a, int32 value_b) {
+        return value_a + value_b;
+    }
+}

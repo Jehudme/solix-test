@@ -1,0 +1,13 @@
+package solix_test.tests;
+
+import solix_test.SolixTestApi;
+
+public class TestRunner {
+    public static int32 test() {
+        int32 sum_result = SolixTestApi::add_numbers(10, 32);
+        if (sum_result != 42) {
+            return 1;
+        }
+        return 0;
+    }
+}
