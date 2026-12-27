@@ -38,7 +38,7 @@ profiles:
     dependencies: *dependencies
 
   test:
-    entrypoint: "solix_test.tests.TestRunner::test"
+    entrypoint: "solix_test::tests::TestRunner::test"
     optimization_level: 0
     sources:
       - src
