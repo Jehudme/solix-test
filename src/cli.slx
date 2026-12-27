@@ -61,14 +61,26 @@ public class TestCliParser {
                 options.suite_filter = ctx.get_string("suite");
             }
             if (ctx.has("tag")) {
-                List<string> inc_list = ctx.get_list("tag");
-                if (inc_list != null) {
+                string[] inc_arr = ctx.get_list("tag");
+                if (inc_arr != null) {
+                    List<string> inc_list = new List<string>();
+                    int32 tag_idx = 0;
+                    while (tag_idx < inc_arr.length) {
+                        inc_list.add(inc_arr[tag_idx]);
+                        tag_idx = tag_idx + 1;
+                    }
                     options.include_tags = inc_list;
                 }
             }
             if (ctx.has("exclude-tag")) {
-                List<string> exc_list = ctx.get_list("exclude-tag");
-                if (exc_list != null) {
+                string[] exc_arr = ctx.get_list("exclude-tag");
+                if (exc_arr != null) {
+                    List<string> exc_list = new List<string>();
+                    int32 exc_idx = 0;
+                    while (exc_idx < exc_arr.length) {
+                        exc_list.add(exc_arr[exc_idx]);
+                        exc_idx = exc_idx + 1;
+                    }
                     options.exclude_tags = exc_list;
                 }
             }
