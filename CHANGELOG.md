@@ -2,6 +2,11 @@
 
 All notable changes to `solix-test` are documented in this file.
 
+## [0.1.1] - 2026-12-26
+
+### Changed
+- Marked `solix` dependency as `visibility: private` and restricted internal runner `List<...>` fields/helpers to package-private so downstream projects never inherit `solix-test`'s `solix` version pin.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

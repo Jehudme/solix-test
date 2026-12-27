@@ -11,8 +11,8 @@ public enum TestStatus {
 public class TestOptions {
     public string filter_text;
     public string suite_filter;
-    public List<string> include_tags;
-    public List<string> exclude_tags;
+    List<string> include_tags;
+    List<string> exclude_tags;
     public bool fail_fast;
     public bool list_only;
     public string format;
@@ -54,7 +54,7 @@ public class TestMethodDescriptor {
     public int32 order_value;
     public bool expects_throw;
     public string expected_exception;
-    public List<string> tags;
+    List<string> tags;
 
     public TestMethodDescriptor() {
         this.func_id = -1L;
@@ -78,11 +78,11 @@ public class TestSuiteGroup {
     public string display_name;
     public bool disabled;
     public string disabled_reason;
-    public List<int64> before_all_ids;
-    public List<int64> after_all_ids;
-    public List<int64> before_each_ids;
-    public List<int64> after_each_ids;
-    public List<TestMethodDescriptor> tests;
+    List<int64> before_all_ids;
+    List<int64> after_all_ids;
+    List<int64> before_each_ids;
+    List<int64> after_each_ids;
+    List<TestMethodDescriptor> tests;
 
     public TestSuiteGroup(int64 owner_id, string group_name) {
         this.class_id = owner_id;
@@ -124,7 +124,7 @@ public class TestCaseResult {
 }
 
 public class TestRunSummary {
-    public List<TestCaseResult> results;
+    List<TestCaseResult> results;
     public int32 passed;
     public int32 failed;
     public int32 skipped;

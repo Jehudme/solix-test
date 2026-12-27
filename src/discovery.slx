@@ -113,7 +113,7 @@ public class TestDiscovery {
         }
     }
 
-    public static List<TestSuiteGroup> discover(TestOptions options) {
+    static List<TestSuiteGroup> discover(TestOptions options) {
         List<TestSuiteGroup> all_groups = new List<TestSuiteGroup>();
         int64[] test_ids = __solix_reflect_find_methods_with_attr("Test");
         if (test_ids != null) {

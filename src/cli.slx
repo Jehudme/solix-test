@@ -19,7 +19,7 @@ public class TestCliParser {
         return TestCliParser::parse_list(tokens);
     }
 
-    public static TestOptions parse_list(List<string> tokens) {
+    static TestOptions parse_list(List<string> tokens) {
         TestOptions options = new TestOptions();
 
         Command root_cmd = new Command("solix-test")

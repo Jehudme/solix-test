@@ -55,7 +55,7 @@ public class TestFilters {
         return builder.to_string().data;
     }
 
-    public static bool has_tag(List<string> tags, string target_tag) {
+    static bool has_tag(List<string> tags, string target_tag) {
         if (tags == null) {
             return false;
         }

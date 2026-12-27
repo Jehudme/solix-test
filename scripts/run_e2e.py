@@ -29,7 +29,7 @@ def sync_built_solix_test(pkg_dir: Path) -> None:
     built_pkg = REPO_ROOT / "build" / "release" / "solix_test.slxp"
     if not built_pkg.is_file():
         raise AssertionError(f"Expected built package at {built_pkg}")
-    target_dir = pkg_dir / "solix_test-release@0.1.0"
+    target_dir = pkg_dir / "solix_test-release@0.1.1"
     target_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(built_pkg, target_dir / "solix_test.slxp")
 
