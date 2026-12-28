@@ -3,19 +3,19 @@ vars:
     - src
   dependencies: &dependencies
     solix:
-      version: "4.0.2"
+      version: "4.0.3"
       profile: release
       visibility: private
       github: "Jehudme/solix-standart"
     solix_cli:
-      version: "0.2.0"
+      version: "0.2.1"
       profile: release
       visibility: private
       github: "Jehudme/solix-cli"
 
 configuration:
   name: "solix_test"
-  version: "0.1.2"
+  version: "0.1.3"
   description: "JUnit 5-inspired testing framework for Solix"
   license: "Apache-2.0"
   authors: []
