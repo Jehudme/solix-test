@@ -90,4 +90,4 @@ solix test
 python3 scripts/run_e2e.py
 ```
 
-See [RELEASE.md](RELEASE.md) for releasing new versions.
+See `RELEASE.md` for releasing new versions.
